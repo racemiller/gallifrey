@@ -11,13 +11,15 @@ services:
       - ${APPDATA}/gluetun:/gluetun
     environment:
       - VPN_SERVICE_PROVIDER=nordvpn
-      - VPN_TYPE=openvpn # or wireguard
-      - OPENVPN_USER=ANjcTRAkd2sx5tRbssYzFcuH
-      - OPENVPN_PASSWORD=QhTZa4VLtswTHNb262GD93ie
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=+Dt3sqbTThc758Qjs36F4UfzbvPVyzUSyczY1zEaH3c=
+      # - OPENVPN_USER=ANjcTRAkd2sx5tRbssYzFcuH
+      # - OPENVPN_PASSWORD=QhTZa4VLtswTHNb262GD93ie
       # - SERVER_COUNTRIES=Netherlands
       - TZ=${TZ}
       - STORAGE_FILEPATH=/gluetun/servers.json
     ports:
+      - 8005:8000
       - 5030:5030 # slskd
       - 5031:5031 # slskd
       - 50300:50300 # slskd
@@ -29,6 +31,7 @@ services:
       - 8050:8050 # tubearchivist
       - 9200:9200 # tubearchivist
       - 6379:6379 # tubearchivist
+      - 4416:4416 # bgutil-provider
       - 38274:7070 # music grabber
     restart: unless-stopped
 
@@ -156,9 +159,9 @@ services:
     container_name: slskd
     user: ${PUID}:${PGID}
     # ports:
-    #   - 5030:5030
-    #   - 5031:5031
-    #   - 50300:50300
+      # - 5030:5030
+      # - 5031:5031
+      # - 50300:50300
     network_mode: "service:gluetun"
     environment:
       - SLSKD_REMOTE_CONFIGURATION=true
@@ -203,6 +206,7 @@ services:
     depends_on:
       - archivist-es
       - archivist-redis
+      - bgutil-provider
   archivist-redis:
     image: redis
     container_name: archivist-redis
@@ -237,6 +241,14 @@ services:
       - es:/usr/share/elasticsearch/data    # check for permission error when using bind mount, see readme
     # expose:
     #   - "9200"
+  bgutil-provider:
+    image: brainicism/bgutil-ytdlp-pot-provider
+    container_name: bgutil-provider
+    restart: unless-stopped
+    network_mode: service:gluetun
+    init: true
+    # expose:
+    #   - "4416"
 
 # Not using this for now because it has issues
 
@@ -269,33 +281,33 @@ services:
   #     - ${APPDATA}/soularr:/data
   #   restart: unless-stopped
 
-  xmas-soularr:
-    image: mrusse08/soularr:latest
-    container_name: xmas-soularr
-    environment:
-      - PUID=${PUID}
-      - PGID=${PGID}
-      - TZ=${TZ}
-      - SCRIPT_INTERVAL=86400
-    user: ${PUID}:${PGID}
-    volumes:
-      - ${DOWNLOADS}/soulseek:/downloads
-      - ${APPDATA}/xmas-soularr:/data
-    restart: unless-stopped
+  # xmas-soularr:
+  #   image: mrusse08/soularr:latest
+  #   container_name: xmas-soularr
+  #   environment:
+  #     - PUID=${PUID}
+  #     - PGID=${PGID}
+  #     - TZ=${TZ}
+  #     - SCRIPT_INTERVAL=86400
+  #   user: ${PUID}:${PGID}
+  #   volumes:
+  #     - ${DOWNLOADS}/soulseek:/downloads
+  #     - ${APPDATA}/xmas-soularr:/data
+  #   restart: unless-stopped
 
-  kpop-soularr:
-    image: mrusse08/soularr:latest
-    container_name: kpop-soularr
-    environment:
-      - PUID=${PUID}
-      - PGID=${PGID}
-      - TZ=${TZ}
-      - SCRIPT_INTERVAL=3600
-    user: ${PUID}:${PGID}
-    volumes:
-      - ${DOWNLOADS}/soulseek:/downloads
-      - ${APPDATA}/kpop-soularr:/data
-    restart: unless-stopped
+  # kpop-soularr:
+  #   image: mrusse08/soularr:latest
+  #   container_name: kpop-soularr
+  #   environment:
+  #     - PUID=${PUID}
+  #     - PGID=${PGID}
+  #     - TZ=${TZ}
+  #     - SCRIPT_INTERVAL=86400
+  #   user: ${PUID}:${PGID}
+  #   volumes:
+  #     - ${DOWNLOADS}/soulseek:/downloads
+  #     - ${APPDATA}/kpop-soularr:/data
+  #   restart: unless-stopped
 
   music-grabber:
     image: g33kphr33k/musicgrabber:latest

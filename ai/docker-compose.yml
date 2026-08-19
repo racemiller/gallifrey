@@ -7,6 +7,10 @@
      volumes:
        - ./config/ollama:/root/.ollama
      restart: unless-stopped
+     ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
 
    open-webui:
      image: ghcr.io/open-webui/open-webui:main
@@ -18,4 +22,8 @@
      volumes:
        - ./config/open-webui:/app/backend/data
      restart: unless-stopped
+     ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
  

@@ -22,7 +22,7 @@ services:
 
   xmas-lidarr:
     container_name: xmas-lidarr
-    image: linuxserver/lidarr:latest
+    image: linuxserver/lidarr:nightly
     networks:
       - arr-stack
     ports:
@@ -33,8 +33,8 @@ services:
       - ${DATA}/Music/Christmas Music:/data/music
       - ${DOWNLOADS}/completed/music:/data/downloads
       - ${APPDATA}/xmaslidarr:/config
-      - ${APPDATA}/lidarr/custom-services.d:/custom-services.d
-      - ${APPDATA}/lidarr/custom-cont-init.d:/custom-cont-init.d
+      - ${APPDATA}/xmaslidarr/custom-services.d:/custom-services.d
+      - ${APPDATA}/xmaslidarr/custom-cont-init.d:/custom-cont-init.d
       - ${DOWNLOADS}/../soulseek:/data/soulseek
     environment:
       - PUID=${PUID}
@@ -43,7 +43,7 @@ services:
 
   kpoplidarr:
     container_name: kpop-lidarr
-    image: blampe/lidarr:latest
+    image: linuxserver/lidarr:nightly
     networks:
       - arr-stack
     ports:
@@ -55,12 +55,48 @@ services:
       - ${DOWNLOADS}/completed/music:/data/downloads
       - ${DOWNLOADS}/../soulseek:/data/soulseek
       - ${APPDATA}/kpop-lidarr:/config
-      # - ${APPDATA}/largelidarr/custom-services.d:/custom-services.d
-      # - ${APPDATA}/largelidarr/custom-cont-init.d:/custom-cont-init.d
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
       - TZ=${TZ}
+
+  lidarr-test:
+    container_name: lidarr-test
+    image: linuxserver/lidarr:nightly
+    ports:
+      - 8888:8686/tcp
+    restart: unless-stopped
+    volumes:
+      - ${RECYCLE}:/recycle
+      - ${DATA}/Music/Test Music:/music
+      - ${DOWNLOADS}/completed/music:/data/completed/music
+      - ${DOWNLOADS}/../soulseek:/soulseek
+      - ${APPDATA}/lidarr-test:/config
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+
+  # large-lidarr:
+  #   container_name: large-lidarr
+  #   image: linuxserver/lidarr:nightly
+  #   networks:
+  #     - arr-stack
+  #   ports:
+  #     - 4646:8686/tcp
+  #   restart: unless-stopped
+  #   volumes:
+  #     - ${RECYCLE}:/data/recycle
+  #     - ${DATA}/Music/All Music:/data/music
+  #     - ${DOWNLOADS}/completed/music:/data/downloads
+  #     - ${DOWNLOADS}/../soulseek:/data/soulseek
+  #     - ${APPDATA}/large-lidarr:/config
+  #     - ${APPDATA}/large-lidarr/custom-services.d:/custom-services.d
+  #     - ${APPDATA}/large-lidarr/custom-cont-init.d:/custom-cont-init.d
+  #   environment:
+  #     - PUID=${PUID}
+  #     - PGID=${PGID}
+  #     - TZ=${TZ}
 
   headphones:
     image: lscr.io/linuxserver/headphones:latest
@@ -337,26 +373,65 @@ services:
       start_period: 30s    # Wait 30 seconds before first check
       retries: 3           # Mark unhealthy after 3 consecutive failures
 
-  # gluetun:
-  #   image: qmcgaw/gluetun
-  #   container_name: gluetun
-  #   hostname: gluetun
-  #   networks:
-  #     - arr-stack
-  #   cap_add:
-  #     - NET_ADMIN
-  #   devices:
-  #     - /dev/net/tun:/dev/net/tun
+  explo:
+    image: ghcr.io/lumepart/explo:latest
+    restart: unless-stopped
+    container_name: explo
+    ports:
+      - "7288:7288"
+    volumes:
+      - ${APPDATA}/explo/.env:/opt/explo/.env
+      - ${APPDATA}/explo/config:/opt/explo/config
+      - ${DATA}/Music/Explo:/data/
+      - ${DOWNLOADS}/../soulseek:/slskd/ # if using slskd
+    environment:
+      - TZ=UTC # Change this to the timezone set in ListenBrainz (default is UTC)
+      - WEB_UI=true
+      # Web UI credentials (required for login)
+      - UI_USERNAME=racemiller
+      - UI_PASSWORD=7508216
+
+  multi-scrobbler:
+    image: foxxmd/multi-scrobbler
+    container_name: multi-scrobbler
+    environment:
+      - TZ=${TZ}
+      - PLEX_URL=http://10.0.0.10:32400
+      - PLEX_TOKEN=BhYtCVqR8Gid2idNzbBH
+      - PLEX_USERS_ALLOW=racemiller
+      - LZ_TOKEN=181ea63b-8c75-437b-acb9-dce032858467
+      - LZ_USER=racemiller
+      - SOURCE_LZ_TOKEN=181ea63b-8c75-437b-acb9-dce032858467
+      - SOURCE_LZ_USER=racemiller
+      - SUBSONIC_USER=racemiller
+      - SUBSONIC_PASSWORD=rm7508216
+      - SUBSONIC_URL=http://music.racemiller.com
+    volumes:
+      - ${APPDATA}/multi-scrobbler:/config
+    ports:
+      - "9078:9078"
+    restart: unless-stopped
+
+  ## Decided to stop running this because Explo seems to be working better (and they do pretty much the same thing). ##
+  # curatorr:
+  #   image: mickygx/curatorr:latest
+  #   container_name: curatorr
+  #   ports:
+  #     - "7171:7676"
   #   environment:
-  #     - VPN_SERVICE_PROVIDER=nordvpn
-  #     - VPN_TYPE=openvpn # or wireguard
-  #     - OPENVPN_USER=ANjcTRAkd2sx5tRbssYzFcuH
-  #     - OPENVPN_PASSWORD=QhTZa4VLtswTHNb262GD93ie
-  #     - SERVER_COUNTRIES=Netherlands
-  #     - TZ=${TZ}
-  #   # ports:
-  #   #   - 9696:9696 # prowlarr
-  #   #   - 8191:8191 # flaresolverr
+  #     - CONFIG_PATH=/app/config/config.json
+  #     - DATA_DIR=/app/data
+  #     - BASE_URL=http://localhost:7676
+  #     - TRUST_PROXY=true
+  #     - TRUST_PROXY_HOPS=1
+  #     - SESSION_SECRET=9d77f702ac14d1fa5e5336044451ea8efd3ae4a55befeff2f26b2e67121fe235
+  #     - WEBHOOK_SECRET=9d77f702ac14d1fa5e5336044451ea8efd3ae4a55befeff2f26b2e67121fe235
+  #   volumes:
+  #     - ${APPDATA}/curatorr/config:/app/config
+  #     - ${APPDATA}/curatorr/data:/app/data
+  #     - ${APPDATA}/curatorr/data/icons/custom:/app/public/icons/custom
+  #   network_mode: bridge
+  #   restart: unless-stopped
 
 # volumes:
 #   radarr-data:
