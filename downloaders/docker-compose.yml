@@ -182,14 +182,13 @@ services:
     network_mode: service:gluetun
     # ports:
     #   - 8001:8000
+    user: ${PUID}:${PGID}
     volumes:
       - ${DATA}/Shows/YouTube:/youtube
       - ${APPDATA}/tubearchivist:/cache
     environment:
       - ES_URL=http://localhost:9200   # needs protocol e.g. http and port # needs to reference the IP of the archivist-es container
       - REDIS_CON=redis://localhost:6379
-      - HOST_UID=${PUID}
-      - HOST_GID=${PGID}
       - TA_HOST=http://10.0.0.23/24 http://localhost:8050 https://tube.racemiller.com         # set your host name
       - TA_PORT=8050
       - TA_USERNAME=racemiller           # your initial TA credentials

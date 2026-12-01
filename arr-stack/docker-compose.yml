@@ -115,6 +115,18 @@ services:
       - 8787:8787
     restart: unless-stopped
 
+  recyclarr:
+    image: ghcr.io/recyclarr/recyclarr:9
+    container_name: recyclarr
+    user: ${PUID}:${PGID}
+    networks:
+      - arr-stack
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ}
+      - RECYCLARR_API_KEY=${RECYCLARR_API_KEY}
+    volumes:
+      - ${APPDATA}/recyclarr:/config
   radarr:
     container_name: radarr
     image: lscr.io/linuxserver/radarr:latest
@@ -193,23 +205,24 @@ services:
       - PGID=${PGID}
       - TZ=${TZ}
 
-  # readarr:
-  #   image: lscr.io/linuxserver/readarr:develop
-  #   container_name: readarr
-  #   networks: 
-  #     - arr-stack
-  #   environment:
-  #     - PUID=${PUID}
-  #     - PGID=${PGID}
-  #     - TZ=${TZ}
-  #   volumes:
-  #     - ${APPDATA}/readarr:/config
-  #     - ${DATA}/eBooks:/books
-  #     - ${DOWNLOADS}/completed/books:/downloads
-  #     - ${RECYCLE}:/recycle
-  #   ports:
-  #     - 8787:8787
-  #   restart: unless-stopped
+  chaptarr:
+    image: chaptarr/chaptarr:latest
+    container_name: chaptarr
+    networks: 
+      - arr-stack
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${APPDATA}/chaptarr:/config
+      - ${DATA}/Books/eBooks:/books
+      - ${DATA}/Books/Audiobooks:/audiobooks
+      - ${DOWNLOADS}/completed/books:/downloads
+      - ${RECYCLE}:/recycle
+    ports:
+      - 8789:8789
+    restart: unless-stopped
 
   lazylibrarian:
     image: lscr.io/linuxserver/lazylibrarian:latest
@@ -339,16 +352,18 @@ services:
   #     - TZ=${TZ}
   #     - LOG_LEVEL=info
 
-  newtarr:
-    image: ghcr.io/elfhosted/newtarr:v1.0.0
-    container_name: newtarr
+  neutarr:
+    image: iampuid0/neutarr:latest
+    container_name: neutarr
     restart: always
     ports:
       - "9705:9705"
     volumes:
-      - ${APPDATA}/newtarr:/config
+      - ${APPDATA}/neutarr:/config
     environment:
       - TZ=${TZ}
+      - PUID=${PUID}
+      - PGID=${PGID}
 
   cleanuparr:
     image: ghcr.io/cleanuparr/cleanuparr:latest
@@ -394,15 +409,20 @@ services:
   multi-scrobbler:
     image: foxxmd/multi-scrobbler
     container_name: multi-scrobbler
+    user: ${PUID}:${PGID}
     environment:
       - TZ=${TZ}
       - PLEX_URL=http://10.0.0.10:32400
       - PLEX_TOKEN=BhYtCVqR8Gid2idNzbBH
+      - PLEX_ID=plexflix
       - PLEX_USERS_ALLOW=racemiller
-      - LZ_TOKEN=181ea63b-8c75-437b-acb9-dce032858467
+      - LZE_TOKEN=181ea63b-8c75-437b-acb9-dce032858467
+      - LZE_ID=listenbrainzID2
       - LZ_USER=racemiller
+      - SOURCE_LZ_ID=listenbrainzID
       - SOURCE_LZ_TOKEN=181ea63b-8c75-437b-acb9-dce032858467
       - SOURCE_LZ_USER=racemiller
+      - SUBSONIC_ID=subsonic
       - SUBSONIC_USER=racemiller
       - SUBSONIC_PASSWORD=rm7508216
       - SUBSONIC_URL=http://music.racemiller.com

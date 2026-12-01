@@ -38,6 +38,7 @@ services:
     image: amir20/dozzle:latest
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - ${APPDATA}/dozzle:/data
     ports:
       - 8020:8080
     # environment:
@@ -326,6 +327,19 @@ services:
 #      - 21027:21027/udp
 #    restart: unless-stopped
 
+  syncuserplaylist:
+    image: daveotic/syncuserplaylist:latest
+    container_name: syncuserplaylist
+    environment:
+      - PLEX_URL=http://10.0.0.10:32400
+      - PLEX_TOKEN=BhYtCVqR8Gid2idNzbBH
+      - PLAYLIST_LIST=Moab
+      - USER_LIST=Alyssa
+      - SYNC_USER_CREATED_PLAYLIST=1
+      - RUN_AS_TEST=0
+      - TIME_BETWEEN_RUNS=60
+    restart: unless-stopped
+
 ## Disabling because this now requires a Spotify premium account...eww
 
   # playlistsync:
@@ -434,6 +448,7 @@ services:
     container_name: watchtower
     volumes:
      - /var/run/docker.sock:/var/run/docker.sock
+     - /home/race/.docker/config.json:/config.json:ro
    # Check for updates every 3 hours: (3h * 60m * 60s)
    # command: --interval 10800
     environment:
@@ -447,7 +462,8 @@ services:
       - WATCHTOWER_USE_COMPOSE_DEPENDS_ON=True
       # - WATCHTOWER_ROLLING_RESTART=True
       - WATCHTOWER_SCHEDULE=0 0 4 * * *
-      # - WATCHTOWER_DISABLE_CONTAINERS=gluetun nextcloud_db
+      - WATCHTOWER_DISABLE_CONTAINERS=newtarr
+      - DOCKER_CONFIG=/
     restart: unless-stopped
   
   # diun:
